@@ -8,7 +8,7 @@
 | <img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/d8b38e2b-aa6d-499f-be96-2cc4f6a0ec37" /> | <img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/dad529d1-2d9a-4b4d-b0dd-9410ea7544c1" /> |
 | <img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/d95d3b69-9d4f-41e5-9981-f20485fe4798" /> | <img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/dbc7da09-32a3-499b-bc45-0ade0ec1ea98" /> |
 | <img width="343" height="307" alt="image" src="https://github.com/user-attachments/assets/85d26d7d-564a-450c-a7c5-2bfe664342a0" /> | [Manage service account permissions](https://console.cloud.google.com/iam-admin/serviceaccounts/project?authuser=0&project=node-firestore-service&hl=en-US)<br/><br/><img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/fecfe3b6-5fa2-45fa-8829-8cf68ce8b46a" /> |
-| _Your private key gives access to your project's Firebase services.<br/>Keep it confidential and never store it in a public repository._<br/>Store this file securely, because your new key can't be recovered if lost.<br/><img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/45a89d09-cb81-40be-84f7-4a6459f71fac" /> | |
+| _Your private key gives access to your project's Firebase services.<br/>Keep it confidential and never store it in a public repository._<br/>Store this file securely, because your new key can't be recovered if lost.<br/><img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/45a89d09-cb81-40be-84f7-4a6459f71fac" /> | [Users and permissions](https://console.firebase.google.com/u/0/project/node-firestore-service/settings/iam)<br/><img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/d7795521-1e75-492e-be75-0202f63cf558" /> |
 
 
 #### [Initialize the SDK in non-Google environments](https://firebase.google.com/docs/admin/setup?authuser=0#initialize_the_sdk_in_non-google_environments)
@@ -122,6 +122,11 @@ export function initializeFirestore() {
   return admin.firestore();
 }
 ```
+
+| General - Your project | Firebase Cloud Messaging API (V1) |
+| :-- | :-- |
+| **Project ID**: A user-assigned unique identifier for your Firebase project.<br>This identifier may appear in URLs or names for some Firebase resources,<br>but it should generally be treated as a convenience alias to reference your project.<br/><img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/46d09a96-624d-4c4a-bec9-ff221bebb123" /> | [Firebase Cloud Messaging (FCM) Status Dashboard](https://status.firebase.google.com/cloud-messaging/?_gl=1*15ijnor*_ga*MTc4NDE0MjYzOC4xNzg1MzMzNjc0*_ga_CW55HF8NVT*czE3ODUzMzg2MzgkbzIkZzEkdDE3ODUzNDEzOTkkajE0JGwwJGgw)<br/><br/><img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/4170bbb0-d9ea-4ef2-97d1-8e084965af3a" /> |
+
 
 `serviceAccountKey.json`
 ```json
