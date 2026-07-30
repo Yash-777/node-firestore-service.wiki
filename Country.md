@@ -41,6 +41,21 @@ import { docToObject, collectionToList } from "../utils/firestoreHelper.js";
  * }
  * ```
  * 
+ * GraphQL Type Mapping (TypeDefs):
+ * ```graphql
+ * type Country {
+ *   id: String!              ← Document ID (same as countryCode)
+ *   countryCode: String!     ← ISO country code
+ *   countryName: String      ← Default English name
+ *   localizedName: String    ← Localized name (added by getAllCountriesByLocale)
+ *   en: JSON                 ← English variant { code, name }
+ *   hi: JSON                 ← Hindi variant { code, name }
+ *   fr: JSON                 ← French variant { code, name }
+ *   es: JSON                 ← Spanish variant { code, name }
+ *   ar: JSON                 ← Arabic variant { code, name }
+ * }
+ * ```
+ * 
  * Localization Support:
  * - Each country document contains language-specific translations
  * - "en" → Country name in English
@@ -63,14 +78,14 @@ import { docToObject, collectionToList } from "../utils/firestoreHelper.js";
  * 
  * Purpose:
  * - Creates a reusable Firestore reference path for countries
- * - Reduces code duplication in getAllCountries() and getCountriesByLocale() functions
+ * - Reduces code duplication in getAllCountries() and other methods
  * - Centralizes the path construction logic
  * 
  * Path Built:
  * EUrealtimedb → ffcountrymaster → data
  * 
  * Why DRY:
- * Both getAllCountries and getCountriesByLocale need this same path.
+ * All country service methods need this same path.
  * Creating a helper function reduces repetition and makes path changes easier.
  * 
  * Equivalent to Spring Boot:
@@ -96,32 +111,56 @@ function countriesCollection() {
 }
 
 /**
- * Retrieves all countries with their metadata
+ * Retrieves all countries with their complete metadata
  * 
  * Purpose:
  * - Fetches all country master records from Firestore
  * - Returns complete country data with all language variants
- * - Used for displaying comprehensive country lists and country hierarchies
+ * - Used for comprehensive country lists with full localization data
  * 
  * Business Logic:
  * 1. Build collection reference: EUrealtimedb → ffcountrymaster → data
  * 2. Fetch all documents from this collection
  * 3. Convert QuerySnapshot to array of plain objects with ID
- * 4. Each object contains countryCode, countryName, and language variants (en, hi, fr, etc.)
+ * 4. Each object contains:
+ *    - id: Document ID (Firestore auto-generated or custom)
+ *    - countryCode: ISO country code
+ *    - countryName: Default English country name
+ *    - en: { code, name } - English variant
+ *    - hi: { code, name } - Hindi variant
+ *    - fr: { code, name } - French variant
+ *    - es: { code, name } - Spanish variant
+ *    - ar: { code, name } - Arabic variant
  * 5. Return as list
+ * 
+ * Data Transformation:
+ * - Firestore document: { countryCode, countryName, en, hi, fr, ... }
+ * - GraphQL Country type expects: { id, countryCode, countryName, en, hi, fr, ... }
+ * - collectionToList() automatically adds id from document ID
  * 
  * Use Cases:
  * - Global country dropdown: Display all available countries
  * - Country availability check: Ensure country exists before processing
  * - Mobile app: Pre-load complete country list with all translations
  * - Search/autocomplete: Index all countries for global search
- * - Admin panel: Display all supported countries
+ * - Admin panel: Display all supported countries with all locales
  * 
  * Performance Characteristics:
  * - Returns all documents in collection (unbounded query)
  * - Recommend caching for large datasets (> 50 countries)
  * - Single read operation cost
  * - Ideal for static or infrequently changing data
+ * 
+ * GraphQL Usage:
+ * query {
+ *   getAllCountries {
+ *     id
+ *     countryCode
+ *     countryName
+ *     en { name }
+ *     hi { name }
+ *   }
+ * }
  * 
  * Equivalent to Spring Boot:
  * ```java
@@ -137,7 +176,7 @@ function countriesCollection() {
  * 
  * @async
  * @function getAllCountries
- * @returns {Promise<Array<Object>>} Array of country objects with countryCode, countryName, and language variants
+ * @returns {Promise<Array<Object>>} Array of country objects matching Country GraphQL type
  * 
  * @example
  * // Get all countries with all language variants
@@ -149,6 +188,7 @@ function countriesCollection() {
  * //     countryName: "India",
  * //     en: { code: "IN", name: "India" },
  * //     hi: { code: "IN", name: "भारत" },
+ * //     fr: { code: "IN", name: "Inde" },
  * //     ...
  * //   },
  * //   {
@@ -175,17 +215,37 @@ export async function getAllCountries() {
  * Retrieves all countries with localization for a specific language
  * 
  * Purpose:
- * - Fetches all country master records filtered/mapped to a specific language
- * - Returns country data localized to the requested language
- * - Used for language-specific country displays
+ * - Fetches all country master records localized to a specific language
+ * - Returns country data with localizedName extracted from language-specific variant
+ * - Used for language-specific country displays and dropdowns
  * 
  * Business Logic:
  * 1. Build collection reference: EUrealtimedb → ffcountrymaster → data
  * 2. Fetch all documents from this collection
  * 3. Convert QuerySnapshot to array of plain objects with ID
- * 4. For each country, extract the language-specific variant (if available)
- * 5. Include fallback to countryName if language variant doesn't exist
- * 6. Return as localized list
+ * 4. For each country, add localizedName field:
+ *    - Extract language-specific name from country[languageCode]?.name
+ *    - If language variant exists: Use country[languageCode].name
+ *    - If language variant missing: Fall back to countryName (English)
+ *    - If countryName missing: Fall back to id (document ID)
+ * 5. Return as localized list
+ * 
+ * Data Transformation:
+ * Input: { countryCode, countryName, en, hi, fr, ... }
+ * Output: { id, countryCode, countryName, localizedName: "...", en, hi, fr, ... }
+ * 
+ * Language Mapping:
+ * - If language variant exists (e.g., "hi" for Hindi):
+ *   Returns language-specific name from en/hi/fr/etc. object
+ * - If language variant doesn't exist:
+ *   Falls back to countryName (default English)
+ * 
+ * Supported Languages (examples):
+ * - "en" → English
+ * - "hi" → Hindi
+ * - "fr" → French
+ * - "es" → Spanish
+ * - "ar" → Arabic
  * 
  * Use Cases:
  * - Language-specific dropdown: "Select a Country" in English, Hindi, French, etc.
@@ -200,18 +260,14 @@ export async function getAllCountries() {
  * - Single read operation cost (same as getAllCountries)
  * - Processing done in application memory
  * 
- * Language Mapping:
- * - If language variant exists (e.g., "hi" for Hindi):
- *   Returns language-specific name from en/hi/fr/etc. object
- * - If language variant doesn't exist:
- *   Falls back to countryName (default English)
- * 
- * Supported Languages (examples):
- * - "en" → English
- * - "hi" → Hindi
- * - "fr" → French
- * - "es" → Spanish
- * - "ar" → Arabic
+ * GraphQL Usage:
+ * query {
+ *   getAllCountriesByLocale(languageCode: "en") {
+ *     countryCode
+ *     countryName
+ *     localizedName
+ *   }
+ * }
  * 
  * Equivalent to Spring Boot:
  * ```java
@@ -232,8 +288,8 @@ export async function getAllCountries() {
  * 
  * @async
  * @function getAllCountriesByLocale
- * @param {string} languageCode - ISO language code (e.g., "en", "hi", "fr", "es")
- * @returns {Promise<Array<Object>>} Array of localized country objects with countryCode and localized countryName
+ * @param {string} languageCode - ISO language code (e.g., "en", "hi", "fr", "es", "ar")
+ * @returns {Promise<Array<Object>>} Array of localized country objects matching Country GraphQL type
  * 
  * @example
  * // Get all countries in English locale
@@ -244,12 +300,16 @@ export async function getAllCountries() {
  * //     countryCode: "IN",
  * //     countryName: "India",
  * //     localizedName: "India"  ← From en variant
+ * //     en: { code: "IN", name: "India" },
+ * //     ...
  * //   },
  * //   {
  * //     id: "US",
  * //     countryCode: "US",
  * //     countryName: "United States",
  * //     localizedName: "United States"  ← From en variant
+ * //     en: { code: "US", name: "United States" },
+ * //     ...
  * //   },
  * //   ...
  * // ]
@@ -262,12 +322,16 @@ export async function getAllCountries() {
  * //     countryCode: "IN",
  * //     countryName: "India",
  * //     localizedName: "भारत"  ← From hi variant
+ * //     hi: { code: "IN", name: "भारत" },
+ * //     ...
  * //   },
  * //   {
  * //     id: "US",
  * //     countryCode: "US",
  * //     countryName: "United States",
  * //     localizedName: "United States"  ← Falls back to countryName (no US/hi variant)
+ * //     es: { code: "US", name: "Estados Unidos" },
+ * //     ...
  * //   },
  * //   ...
  * // ]
@@ -280,6 +344,7 @@ export async function getAllCountries() {
  * //     countryCode: "IN",
  * //     countryName: "India",
  * //     localizedName: "India"  ← Falls back to countryName
+ * //     ...
  * //   },
  * //   ...
  * // ]
@@ -307,8 +372,12 @@ export async function getAllCountriesByLocale(languageCode) {
  * 1. Build collection reference: EUrealtimedb → ffcountrymaster → data
  * 2. Query for specific country document using countryCode
  * 3. Convert DocumentSnapshot to plain object with ID
- * 4. Return complete country object with all language variants (en, hi, fr, etc.)
+ * 4. Return complete country object with all language variants (en, hi, fr, es, ar)
  * 5. Return object or null if country not found
+ * 
+ * Data Transformation:
+ * Input: Firestore document with countryCode, countryName, en, hi, fr, ...
+ * Output: GraphQL Country object with id (auto-added), countryCode, countryName, language variants
  * 
  * Use Cases:
  * - Language selector: Show available languages for a country
@@ -324,10 +393,25 @@ export async function getAllCountriesByLocale(languageCode) {
  * - Minimal data transfer (one country document)
  * 
  * Data Returned:
- * - countryCode: ISO country code
+ * - id: Document ID (Firestore auto-generated or custom)
+ * - countryCode: ISO country code (e.g., "IN", "US", "FR")
  * - countryName: Default English country name
- * - Language objects: en, hi, fr, es, ar, etc. (varies by country)
- *   Each language object contains: { code, name }
+ * - en: { code, name } - English variant
+ * - hi: { code, name } - Hindi variant
+ * - fr: { code, name } - French variant
+ * - es: { code, name } - Spanish variant
+ * - ar: { code, name } - Arabic variant
+ * 
+ * GraphQL Usage:
+ * query {
+ *   getCountrieLocalesByCountryCode(countryCode: "IN") {
+ *     countryCode
+ *     countryName
+ *     en { name }
+ *     hi { name }
+ *     fr { name }
+ *   }
+ * }
  * 
  * Equivalent to Spring Boot:
  * ```java
@@ -348,7 +432,7 @@ export async function getAllCountriesByLocale(languageCode) {
  * @async
  * @function getCountrieLocalesByCountryCode
  * @param {string} countryCode - ISO country code (e.g., "IN", "US", "FR")
- * @returns {Promise<Object|null>} Country object with countryCode, countryName, and all language variants (en, hi, fr, etc.), or null if not found
+ * @returns {Promise<Object|null>} Country object matching Country GraphQL type, or null if not found
  * 
  * @example
  * // Get all locales for India
@@ -360,6 +444,7 @@ export async function getAllCountriesByLocale(languageCode) {
  * //   en: { code: "IN", name: "India" },
  * //   hi: { code: "IN", name: "भारत" },
  * //   mr: { code: "IN", name: "भारत" },
+ * //   fr: { code: "IN", name: "Inde" },
  * //   ...
  * // }
  * 
@@ -371,6 +456,7 @@ export async function getAllCountriesByLocale(languageCode) {
  * //   countryName: "United States",
  * //   en: { code: "US", name: "United States" },
  * //   es: { code: "US", name: "Estados Unidos" },
+ * //   fr: { code: "US", name: "États-Unis" },
  * //   ...
  * // }
  * 
@@ -434,8 +520,48 @@ query {
 ```
 
 ```js
+import GraphQLJSON from "graphql-type-json";
 import { getAllCountries, getAllCountriesByLocale, getCountrieLocalesByCountryCode } from "../services/countryMasterService.js";
 
+/**
+ * GraphQL Resolvers
+ * 
+ * Purpose:
+ * - Maps GraphQL queries to actual database operations
+ * - Implements the business logic for each API endpoint
+ * - Transforms and returns data in the expected format
+ * 
+ * How it Works:
+ * 1. Client sends GraphQL query: `{ getCities(countryCode: "IN") { cityName } }`
+ * 2. Apollo Server matches query to resolver
+ * 3. Resolver calls service function: getCities("IN")
+ * 4. Service queries Firestore database
+ * 5. Resolver returns formatted response
+ * 6. Apollo sends back JSON to client
+ * 
+ * Resolver Structure:
+ * - Query: Object containing all query resolvers
+ * - Each resolver is an async function:
+ *   - Receives (_, args) parameters
+ *   - _ = parent object (unused for root Query)
+ *   - args = arguments from GraphQL query
+ *   - Returns data matching type definition
+ * 
+ * Error Handling:
+ * - If service function throws error, GraphQL returns error response
+ * - Firestore connection errors propagated as 500 Internal Server Error
+ * - Null values returned for missing documents
+ * 
+ * Equivalent to Spring Boot:
+ * - @RestController methods that handle HTTP requests
+ * - Service layer beans being called
+ * - @RequestMapping paths matched to resolvers
+ * 
+ * References:
+ * - GraphQL Resolvers: https://www.apollographql.com/docs/apollo-server/data/resolvers/
+ * - Resolver Arguments: https://www.apollographql.com/docs/apollo-server/data/resolvers/#resolver-arguments
+ * - GraphQL Execution: https://graphql.org/learn/execution/
+ */
 export const resolvers = {
   /**
    * Custom JSON scalar type
@@ -522,3 +648,227 @@ npm start 2>&1 | Select-Object -First 100
 
 npm start > full-output.log 2>&1
 ```
+
+Data Flow: `Firestore → Service → GraphQL`
+Firestore Document:
+```
+{
+  countryCode: "IN",
+  countryName: "India",
+  en: { code: "IN", name: "India" },
+  hi: { code: "IN", name: "भारत" },
+  fr: { code: "IN", name: "Inde" }
+}
+        ↓
+collectionToList() adds id from docID
+        ↓
+Service returns object
+        ↓
+GraphQL Country type (typeDefs):
+{
+  id: "IN",
+  countryCode: "IN",
+  countryName: "India",
+  localizedName: "भारत" (if hi locale),
+  en: { code: "IN", name: "India" },
+  hi: { code: "IN", name: "भारत" },
+  fr: { code: "IN", name: "Inde" }
+}
+```
+All methods now include comprehensive JavaDoc with:
+ *  Purpose & Business Logic
+ * Data transformation flow
+ * Use cases & performance notes
+ * GraphQL usage examples
+ * Spring Boot equivalents
+ * References to Firebase & i18n docs
+
+----
+
+Added the 3 countryMaster query methods to typeDefs.js Query type:
+ * `getAllCountries: [Country!]!`
+ * `getAllCountriesByLocale(languageCode: String!): [Country!]!`
+ * `getCountrieLocalesByCountryCode(countryCode: String!): Country`
+
+`typeDefs.js`
+```js
+export const typeDefs = `#graphql
+  scalar JSON
+
+  type CountryLocale {
+    code: String
+    name: String
+  }
+
+  type Country {
+    id: String!
+    countryCode: String!
+    countryName: String
+    localizedName: String
+    en: CountryLocale
+    hi: CountryLocale
+    fr: CountryLocale
+    es: CountryLocale
+    ar: CountryLocale
+  }
+
+  type Query {
+    getAllCountries: [Country!]!
+    getAllCountriesByLocale(languageCode: String!): [Country!]!
+    getCountrieLocalesByCountryCode(countryCode: String!): Country
+  }
+`;
+```
+
+`resolvers.js`
+```js
+import GraphQLJSON from "graphql-type-json";
+import { getAllCountries, getAllCountriesByLocale, getCountrieLocalesByCountryCode } from "../services/countryMasterService.js";
+
+export const resolvers = {
+  JSON: GraphQLJSON,
+
+  Query: {
+    getAllCountries: async () => {
+      return await getAllCountries();
+    },
+    getAllCountriesByLocale: async (_, { languageCode }) => {
+      return await getAllCountriesByLocale(languageCode);
+    },
+    getCountrieLocalesByCountryCode: async (_, { countryCode }) => {
+      return await getCountrieLocalesByCountryCode(countryCode);
+    }
+  },
+};
+```
+
+`index.js`
+```js
+import { env } from "./config/env.js";
+import "./config/firebase.js";
+
+import express from "express";
+import cors from "cors";
+import bodyParser from "body-parser";
+import { ApolloServer } from "@apollo/server";
+import { expressMiddleware } from "@as-integrations/express4";
+import { typeDefs } from "./graphql/typeDefs.js";
+import { resolvers } from "./graphql/resolvers.js";
+
+async function startServer() {
+  const app = express();
+
+  app.get("/health-check", (req, res) => {
+    res.status(200).json({ status: "UP" });
+  });
+
+  const apolloServer = new ApolloServer({
+    typeDefs,
+    resolvers,
+    introspection: env.graphiqlEnabled,
+  });
+  await apolloServer.start();
+
+  app.use(
+    env.graphqlPath,
+    cors({ origin: env.corsAllowedOrigins }),
+    bodyParser.json(),
+    expressMiddleware(apolloServer)
+  );
+
+  app.listen(env.port, () => {
+    console.log(`FlyingFlea Firebase middleware service (profile: ${env.profile}) listening on port ${env.port}`);
+    console.log(`GraphQL endpoint: http://localhost:${env.port}${env.graphqlPath}`);
+  });
+}
+
+startServer();
+```
+
+`firebase.js`
+```js
+import admin from "firebase-admin";
+
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+export async function getServiceAccount() {
+  // Helper that tries to parse a JSON string, including base64-encoded JSON.
+  const tryParse = (raw) => {
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      // Try base64 decode then parse
+      try {
+        const decoded = Buffer.from(raw, "base64").toString("utf8");
+        return JSON.parse(decoded);
+      } catch (err) {
+        return null;
+      }
+    }
+  };
+
+  // 1) Environment variable containing JSON (or base64-encoded JSON)
+  const envRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  const fromEnv = tryParse(envRaw);
+  if (fromEnv) return fromEnv;
+
+  // 2) Environment variable pointing to a file path
+  const envPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
+  if (envPath) {
+    const resolved = path.isAbsolute(envPath) ? envPath : path.join(process.cwd(), envPath);
+    if (fs.existsSync(resolved)) {
+      const raw = await fs.promises.readFile(resolved, "utf8");
+      const parsed = tryParse(raw);
+      if (parsed) return parsed;
+      throw new Error(`FIREBASE_SERVICE_ACCOUNT_PATH file found but JSON parse failed: ${resolved}`);
+    }
+    throw new Error(`FIREBASE_SERVICE_ACCOUNT_PATH was set but file does not exist: ${resolved}`);
+  }
+
+  // 3) Fallback to serviceAccountKey.json next to this helper
+  const defaultPath = path.join(__dirname, "serviceAccountKey.json");
+  if (fs.existsSync(defaultPath)) {
+    const raw = await fs.promises.readFile(defaultPath, "utf8");
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      throw new Error(`Failed to parse JSON from ${defaultPath}: ${e.message}`);
+    }
+  }
+
+  throw new Error("Firebase service account not found. Set FIREBASE_SERVICE_ACCOUNT (JSON or base64) or FIREBASE_SERVICE_ACCOUNT_PATH, or add serviceAccountKey.json next to the config folder.");
+}
+
+let serviceAccount;
+try {
+  serviceAccount = await getServiceAccount();
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount),
+});
+
+export const db = admin.firestore();
+```
+
+`firestoreHelper.js`
+```js
+export function docToObject(snapshot) {
+  return snapshot.exists ? { id: snapshot.id, ...snapshot.data() } : null;
+}
+
+export function collectionToList(querySnapshot) {
+  return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+}
+```
+
+> **`countryMasterService.js` -> called from `resolver.js` -> called from `index.js` -> called form `npm strart` configured in `packae.json`**
+
+
