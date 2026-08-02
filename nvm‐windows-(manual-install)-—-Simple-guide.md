@@ -9,15 +9,17 @@ Overview
 Steps (manual install)
 
 1. Download
-- Get `nvm-noinstall.zip` from the nvm-windows releases page (see link above).
+- Get `nvm-noinstall.zip`<sup>[`1.2.2/nvm-noinstall.zip`](https://github.com/coreybutler/nvm-windows/releases/download/1.2.2/nvm-noinstall.zip)</sup> from the nvm-windows releases page.
 
 2. Extract
-- Extract the zip to the directory you want nvm to live in. Default used by installer: `C:\Users\<username>\AppData\Roaming\nvm` but any folder is fine. (`C:\Softwares\nvm-noinstall`)
-- The archive must contain: `nvm.exe`, `elevate.vbs`, and `elevate.cmd`. Keep all three.
+ - Extract the zip to the directory you want nvm to live in. Default used by installer: `C:\Users\<username>\AppData\Roaming\nvm` but any folder is fine.
+   * `C:\Softwares\nvm-noinstall`
+   * `C:\Installed_Softwares\nvm-noinstall`
+ - The archive must contain: `nvm.exe`, `elevate.vbs`, and `elevate.cmd`. Keep all three.
 
 3. Environment variables
 - Create two system environment variables (Control Panel → System → Advanced → Environment Variables):
-  - `NVM_HOME` = path where you extracted files (e.g. `C:\Users\<username>\AppData\Roaming\nvm` | `C:\Softwares\nvm-noinstall`).
+  - `NVM_HOME` = path where you extracted files (e.g. `C:\Users\<username>\AppData\Roaming\nvm` | `C:\Softwares\nvm-noinstall` | `C:\Installed_Softwares\nvm-noinstall`).
   - `NVM_SYMLINK` = path for the Node symlink (e.g. `C:\Program Files\nodejs`). <b>IMPORTANT: this directory MUST NOT exist before installation; nvm will create it.</b>
 - Append to the system PATH: `%NVM_HOME%;%NVM_SYMLINK%`
 - Optional: you may set these as User variables instead to avoid a full reboot.
@@ -61,7 +63,12 @@ C:\>nvm -v
 C:\>node
 'node' is not recognized as an internal or external command,
 operable program or batch file.
+
+C:\>nvm install 24.0.0
+
+ERROR open C:\Installed_Softwares\nvm-noinstall\settings.txt: The system cannot find the file specified.
 ```
+
 7. Common commands
 ```shell
 # install node version
