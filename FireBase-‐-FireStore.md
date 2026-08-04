@@ -127,8 +127,34 @@ export function initializeFirestore() {
 | :-- | :-- |
 | **Project ID**: A user-assigned unique identifier for your Firebase project.<br>This identifier may appear in URLs or names for some Firebase resources,<br>but it should generally be treated as a convenience alias to reference your project.<br/><img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/46d09a96-624d-4c4a-bec9-ff221bebb123" /> | [Firebase Cloud Messaging (FCM) Status Dashboard](https://status.firebase.google.com/cloud-messaging/?_gl=1*15ijnor*_ga*MTc4NDE0MjYzOC4xNzg1MzMzNjc0*_ga_CW55HF8NVT*czE3ODUzMzg2MzgkbzIkZzEkdDE3ODUzNDEzOTkkajE0JGwwJGgw)<br/><br/><img width="350" height="300" alt="image" src="https://github.com/user-attachments/assets/4170bbb0-d9ea-4ef2-97d1-8e084965af3a" /> |
 
+----
 
-`serviceAccountKey.json`
+#### How do I generate and download the `serviceAccountKey.json` file securely from the Firebase Console? 
+
+To generate and download your serviceAccountKey.json file, follow these step-by-step instructions directly in the Firebase Console:
+
+> Step 1: Generate and Download the Key
+
+ 1. Open the Firebase Console and select your project (`node-firestore-service`).
+ 2. In the left-hand sidebar, click the Gear icon (⚙️) next to Project Overview and select Project settings.
+ 3. Click on the Service accounts tab at the top of the page.
+ 4. Under the Firebase Admin SDK section, make sure "Node.js" is selected, and click the Generate new private key button.
+ 5. Read the security warning in the modal that appears, and click Generate key.
+ 6. A JSON file will automatically download to your computer. Move it into your project folder and rename it to `serviceAccountKey.json`.
+
+> Step 2: Secure Your Key File (Critical!)
+
+A service account key is equivalent to a master password for your entire database. Because it bypasses all Security Rules, anyone with access to this file can read, modify, or delete all of your data.
+
+ * **Add it to `.gitignore`**: Immediately open your project's `.gitignore` file and add the filename so you never accidentally commit it to a public GitHub repository:
+   ```js
+   # Ignore Firebase Admin Credentials
+   serviceAccountKey.json
+   ```
+ * **Never deploy to the client**: This file must stay exclusively on your server or backend environment. Never include it in frontend client apps (like React, iOS, or Android).
+ * **Use Environment Variables (Even More Secure)**: Instead of keeping a JSON file in your code folder, set the `GOOGLE_APPLICATION_CREDENTIALS` environment variable in your production host pointing to the path of your key. Node.js will automatically detect and authenticate using Application Default Credentials (ADC) without requiring you to pass credentials directly in your code.
+
+`serviceAccountKey.json` - `firebase-adminsdk-fbsvc@`**`node-firestore-service`**`.iam.gserviceaccount.com`
 ```json
 {
   "type": "service_account",
