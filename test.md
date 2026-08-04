@@ -1,7 +1,70 @@
+Here is a clean, reusable asynchronous function designed to connect to the correct database (default or organization-specific) and read all documents from the specified collection:
+
 ```
-  const codes = results.map((doc) => doc.id);
-  logger.info('Full Collection as JSON:', JSON.stringify(results, null, 2));
-  logger.info(`Fetched ${results.length} countries from ${env.firestore.collectionPath.join("/")}:`);
-  logger.info("Country codes:", codes.join(", "));
-  logger.info("Displaying summary table (id, countryName, region, currencyCode, dialingCode):");
+const { getFirestore } = require('firebase-admin/firestore');
+```
+
+error
+
+```
+ReferenceError: require is not defined in ES module scope, you can use import instead
+This file is being treated as an ES module because it has a '.js' file extension and 'node-firestore-service\standalone\import-countries\package.json' contains "type": "module". To treat it as a CommonJS script, rename it to use the '.cjs' file extension.
+    at file:///D:/node-firestore-service/standalone/import-countries/src/importAllCountries.js:130:26
+    at ModuleJob.run (node:internal/modules/esm/module_job:303:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:663:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:99:5)
+```
+
+solution:
+```js
+/** @type {Record<string, () => Promise<void>>} Command name -> handler. */
+const COMMANDS = {
+  create: createCountries,
+  fetch: fetchCountries,
+  read: () => readCollection(env.firestore.databaseId, env.firestore.collectionPath[env.firestore.collectionPath.length - 1]),
+  update: updateCountries,
+  clear: clearCountries,
+};
+
+//const { getFirestore } = require('firebase-admin/firestore');
+import { getFirestore } from "firebase-admin/firestore";
+
+/**
+ * Reads all documents from a specified collection inside a given database.
+ * 
+ * @param {string} dbIdOrName - The database ID (e.g., '(default)', 'org-database-id')
+ * @param {string} collectionName - The name of the collection to read
+ * @returns {Promise<Array<object>>} An array of documents containing IDs and data
+ */
+async function readCollection(dbIdOrName, collectionName) {
+  try {
+    // Check if we need the default database or a named database
+    const isDefault = !dbIdOrName || dbIdOrName === 'default' || dbIdOrName === '(default)';
+    
+    const { db, collectionRef } = await resolveCountriesCollection(env.firestore);
+    // getFirestore() with no args targets '(default)', otherwise targets the named DB
+    //const db = isDefault ? getFirestore() : getFirestore(dbIdOrName);
+
+    // Fetch the collection
+    //const snapshot = await db.collection(collectionName).get();
+    const snapshot = await collectionRef.get();
+
+    if (snapshot.empty) {
+      console.log(`No documents found in ${collectionName} for database: ${dbIdOrName}`);
+      return [];
+    }
+
+    // Map the documents to a clean array of objects
+    const results = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+    console.log(`Fetched ${results.length} documents from ${collectionName} in database: ${dbIdOrName}`);
+    console.log(`Full collection as JSON:`, JSON.stringify(results, null, 2));
+    return results;
+  } catch (error) {
+    console.error(`Error reading collection "${collectionName}" from database "${dbIdOrName}":`, error);
+    throw error;
+  }
+}
 ```
