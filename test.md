@@ -1,6 +1,14 @@
 
 
 ```
+  const { db, collectionRef } = await resolveCollectionRef(env.firestore.databaseId, env.firestore.collectionPath);
+
+export async function resolveCollectionRef(databaseId, collectionPath) {
+  const db = await getDb({ databaseId: databaseId });
+  const collectionRef = resolveCollection(db, collectionPath);
+  return { db, collectionRef };
+}
+
 FIRESTORE_COUNTRY_COLLECTION_PATH=master_data/countries/items
 FIRESTORE_COUNTRYMASTER_COLLECTION_PATH=master_data/countrymaster/items
 FIRESTORE_DEALER_COLLECTION_PATH=master_data/dealers/items
