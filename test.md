@@ -1,3 +1,54 @@
+
+
+```
+FIRESTORE_COUNTRY_COLLECTION_PATH=master_data/countries/items
+FIRESTORE_COUNTRYMASTER_COLLECTION_PATH=master_data/countrymaster/items
+FIRESTORE_DEALER_COLLECTION_PATH=master_data/dealers/items
+
+index.js -> export { readEnv, firestore } from "./config/env.js";
+
+export const firestore = {
+  // Dynamic Firestore database name (Firebase projects can host several
+  // named databases). Defaults to the project's default database.
+  databaseId: readEnv("FIRESTORE_DATABASE_ID", { default: "(default)" }),
+
+  // Dynamic collection path, e.g. "master_data/countries/items".
+  // Split on "/" so callers can pass it straight into resolveCollection().
+  countryCollectionPath: readEnv("FIRESTORE_COUNTRY_COLLECTION_PATH", {
+    default: "master_data/countries/items",
+  }).split("/"),
+  // Dynamic collection path, e.g. FIRESTORE_COUNTRYMASTER_COLLECTION_PATH=master_data/countrymaster/items.
+  // Split on "/" so callers can pass it straight into resolveCollection().
+  countryMasterCollectionPath: readEnv("FIRESTORE_COUNTRYMASTER_COLLECTION_PATH", {
+    default: "master_data/country_master/items",
+  }).split("/"),
+  dealerCollectionPath: readEnv("FIRESTORE_DEALER_COLLECTION_PATH", {
+    default: "master_data/dealers/items",
+  }).split("/"),
+};
+
+import { firestore as commonFirestore } from "@node-firestore-service/common";
+export const env = {
+  firestore: {
+    databaseId: commonFirestore.databaseId,
+    collectionPath: commonFirestore.countryCollectionPath,
+    dealerCollectionPath: commonFirestore.dealerCollectionPath,
+  },
+};
+
+import { readEnv, firestore as commonFirestore } from "@node-firestore-service/common";
+
+  firestore: {
+    databaseId: commonFirestore.databaseId,
+    collectionPath: commonFirestore.countryCollectionPath,
+    collectionMasterPath: commonFirestore.countryMasterCollectionPath,
+    dealerCollectionPath: commonFirestore.dealerCollectionPath,
+  },
+```
+
+---
+
+
 Here is a clean, reusable asynchronous function designed to connect to the correct database (default or organization-specific) and read all documents from the specified collection:
 
 ```
