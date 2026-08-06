@@ -68,3 +68,62 @@ async function readCollection(dbIdOrName, collectionName) {
   }
 }
 ```
+
+----
+
+```js
+async function createCountries() {
+  const { countries, collectionRef } = await loadCountriesAndCollection();
+  const codes = Object.keys(countries);
+  logger.info(`Creating ${codes.length} countries in ${env.firestore.collectionPath.join("/")}...`);
+
+  // Define the rootRef collection
+  const rootRef = collectionRef;
+
+  for (const countryCode of Object.keys(countries)) {
+    const countryData = countries[countryCode];
+
+    if (!countryData || !countryData.countryCode || !countryData.countryName) {
+      console.log(" Skipping invalid country item:", countryData);
+      continue;
+    }
+
+    // 2. Destructure 'locales' to extract base country fields
+    const { locales, ...countryFields } = countryData;
+
+    // 3. Write the top-level Country document
+    const countryRef = rootRef.doc(countryCode);
+    await countryRef.set(countryFields);
+    console.log(`✅ Inserted Country: countryListItems/${countryCode}`);
+
+    // 4. Loop through and write the 'locales' subcollection
+    if (locales) {
+      for (const localeCode of Object.keys(locales)) {
+        const localeData = locales[localeCode];
+        
+        // Destructure 'states' to extract base locale fields
+        const { states, ...localeFields } = localeData;
+
+        // Path: countryListItems/{countryCode}/locales/{localeCode}
+        const localeRef = countryRef.collection('locales').doc(localeCode);
+        await localeRef.set(localeFields);
+        console.log(`  └─ ✅ Inserted Locale: locales/${localeCode}`);
+
+        // 5. Loop through and write the 'states' subcollection
+        if (states) {
+          for (const stateCode of Object.keys(states)) {
+            const stateData = states[stateCode];
+
+            // Path: countryListItems/{countryCode}/locales/{localeCode}/states/{stateCode}
+            const stateRef = localeRef.collection('states').doc(stateCode);
+            await stateRef.set(stateData);
+            console.log(`      └─ ✅ Inserted State: states/${stateCode}`);
+          }
+        }
+      }
+    }
+  }
+
+  logger.info("Create completed successfully.");
+}
+```
