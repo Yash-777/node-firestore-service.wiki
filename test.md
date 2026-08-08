@@ -1,4 +1,90 @@
+```
+solution when using await its function has to be async.
+Resolver Route => getAllDealers: async () => getAllDealers(),
 
+
+file:///D:/node-firestore-service/webmodule/graphql/src/services/dealerMasterService.js:10
+  const { db, collectionRef } = await resolveCollectionRef(env.firestore.databaseId, env.firestore.dealerCollectionPath);
+                                ^^^^^
+
+SyntaxError: Unexpected reserved word
+    at compileSourceTextModule (node:internal/modules/esm/utils:349:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:106:18)
+    at #translate (node:internal/modules/esm/loader:544:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:591:27)
+```
+
+---
+
+Done. Now these commands work:
+ * `npm start:local --watch --workspace=standalone\import -- fetch` (importAllCountries)
+ * `npm run start:dealer:local --watch --workspace=standalone\import -- fetch` (importDealerMaster)
+
+```js
+ "scripts": {
+    "start:graphql": "npm run start --workspace=webmodule/graphql",
+    "dev:graphql": "npm run dev --workspace=webmodule/graphql",
+    "standalone:import": "npm run start --workspace=standalone/import",
+    "start:local": "npm run start:local --workspace=standalone/import",
+    "start:dev": "npm run start:dev --workspace=standalone/import"
+  }
+
+  "scripts": {
+    "start": "cross-env node src/importAllCountries.js",
+    "start:local": "cross-env NODE_ENV=local node src/importAllCountries.js",
+    "start:dev": "cross-env NODE_ENV=dev node src/importAllCountries.js",
+    "start:dealer": "cross-env node src/importDealerMaster.js",
+    "start:dealer:local": "cross-env NODE_ENV=local node src/importDealerMaster.js",
+    "start:dealer:dev": "cross-env NODE_ENV=dev node src/importDealerMaster.js"
+  },
+```
+
+```
+npm run start:local --workspace=standalone\import -- fetch
+
+
+npm run start:dealer --workspace=standalone\import -- created
+
+PS D:\RE_International\node-firestore-service> npm run start:dealer --workspace=standalone\import -- cleard 
+
+> node-firestore-service-import@1.0.0 start:dealer
+> cross-env node src/importDealerMaster.js cleard
+
+Loading environment variables from .env or .env.local...
+Loading environment variables from .env...
+[2026-08-06T18:44:28.498Z] [INFO] [import] Clearing master_data/dealers/items...
+[2026-08-06T18:44:30.320Z] [INFO] [import] Clear completed successfully.
+PS D:\RE_International\node-firestore-service> npm run start:dealer --workspace=standalone\import -- created
+
+> node-firestore-service-import@1.0.0 start:dealer
+> cross-env node src/importDealerMaster.js created
+
+Loading environment variables from .env or .env.local...
+Loading environment variables from .env...
+Importing dealer master data into Firestore...
+Loading DealerMaster.json and resolving Firestore collection...
+Importing dealer master data for 1 countries...
+ Inserted master_data,countries,items/FR/en/IDF/Paris/FR001
+ Inserted master_data,countries,items/FR/hi/IDF/Paris/FR001
+
+```
+
+---
+
+
+```
+Two quick options.
+Run the script file directly (works from repo root): node .\standalone\import\src\importAllCountries.js fetch
+Or run the package's start script (preserves npm env): npm --prefix .\standalone\import start -- fetch
+
+Why your previous command failed: the root package.json workspaces probably still reference standalone\import-countries.
+To restore the workspace command, update that entry to "standalone/import" and then this will work:
+ npm start --workspace=standalone\import -- fetch
+
+Want me to update the root package.json workspace entry?
+```
+
+---
 
 ```
   const { db, collectionRef } = await resolveCollectionRef(env.firestore.databaseId, env.firestore.collectionPath);
