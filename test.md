@@ -1,4 +1,26 @@
+
+Looking at the JSON structure, there's a masterDocKey level that should be part of the Firestore path. Currently it's being iterated but not incorporated into the document path.
+The path should be:
 ```
+<root>/<masterDocKey>/<languageCode>/<countryCode>
+
+<root>/<masterDocKey>/<languageCode>/<countryCode>/cities/<cityCode>
+```
+
+
+```
+[ERROR] [graphql] Failed to start GraphQL service: Error: Unknown type "CountryCity". Did you mean "Country" or "CountryMaster"?
+
+Unknown type "CountryCity". Did you mean "Country" or "CountryMaster"?
+    at assertValidSDL (D:\RE_International\node-firestore-service\node_modules\graphql\validation\validate.js:203:11)
+
+--------------
+
+[ERROR] [graphql] Failed to start GraphQL service: Error: Query.getAllCountriesWithEmptyCities defined in resolvers, but not in schema
+    at addResolversToSchema (file:///D:/RE_International/node-firestore-service/node_modules/@graphql-tools/schema/esm/addResolversToSchema.js:80:39)
+
+--------------
+
 solution when using await its function has to be async.
 Resolver Route => getAllDealers: async () => getAllDealers(),
 
