@@ -507,3 +507,11 @@ type Character {
 </tr>
 
 </table>
+
+---
+
+**Aliases vs. fragments** in one line: aliases solve "`how do I ask for the same field twice with different arguments without a naming collision`"; fragments solve "`how do I ask for the same set of fields in multiple places without repeating myself.`" They're commonly used together, exactly as in your example — aliases to separate DE from FR, a fragment to keep both requesting the same shape.
+
+ * https://claude.ai/chat/a43cbb01-3b71-4008-ade2-2f3fede57a4e
+ * https://chatgpt.com/g/g-p-6a6b15eb8b088191aa80ad5d1903a27a/c/6a6b17d5-8a6c-83ee-ab89-5fd8923518f3?src=history_search&messageId=c307339b-21ee-4f95-9483-3e986be1600e&historySearchQuery=Fragments
+
