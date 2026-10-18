@@ -67,6 +67,22 @@ operable program or batch file.
 C:\>nvm install 24.0.0
 
 ERROR open C:\Installed_Softwares\nvm-noinstall\settings.txt: The system cannot find the file specified.
+
+C:\>nvm install 24.0.0
+Downloading node.js version 24.0.0 (64-bit)...
+Extracting node and npm...
+Complete
+Installation complete.
+If you want to use this version, type:
+
+nvm use 24.0.0
+
+C:\>nvm use 24.0.0                            ---> Opens popup to ask, do you want to allow this to make changes in you system [select Yes]
+Now using node v24.0.0 (64-bit)
+
+C:\>nvm list
+
+  * 24.0.0 (Currently using 64-bit executable)
 ```
 
 7. Common commands
